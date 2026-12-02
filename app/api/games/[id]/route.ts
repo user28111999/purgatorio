@@ -1,3 +1,4 @@
+import {localizeArtwork} from "@/lib/images";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { gameSchema } from "@/lib/game";
@@ -25,6 +26,7 @@ export async function PATCH(req: Request, c: Context) {
     const data = Object.fromEntries(
       Object.entries(parsed).filter(([key]) => Object.hasOwn(input, key)),
     );
+    await localizeArtwork(data);
     return NextResponse.json(
       await db.game.update({
         where: { id: (await c.params).id },

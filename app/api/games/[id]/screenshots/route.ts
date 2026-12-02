@@ -1,3 +1,4 @@
+import {cacheImage} from "@/lib/images";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sameOrigin } from "@/lib/http";
@@ -32,7 +33,7 @@ export async function POST(
     const existing = Array.isArray(game.gallery)
       ? game.gallery.filter((url): url is string => typeof url === "string")
       : [];
-    const gallery = [...new Set([...existing, ...screenshots])].slice(0, 100);
+    const gallery = [...new Set([...existing, ...await Promise.all(screenshots.map(cacheImage))])].slice(0, 100);
     await db.game.update({ where: { id: game.id }, data: { gallery } });
     return NextResponse.json({
       added: gallery.length - existing.length,

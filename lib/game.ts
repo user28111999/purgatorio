@@ -22,7 +22,7 @@ export const statusLabel: Record<string, string> = {
 const media = z
   .string()
   .max(2048)
-  .refine((v) => !v || /^https?:\/\//i.test(v), "Use an HTTP or HTTPS URL");
+  .refine((v) => !v || /^\/api\/images\/[a-f0-9]{64}$/.test(v) || /^https?:\/\//i.test(v), "Use an HTTP or HTTPS URL");
 export const gameSchema = z.object({
   title: z.string().trim().min(1).max(200),
   category: z.string().trim().max(100).nullable().optional(),

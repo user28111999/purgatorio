@@ -1,3 +1,4 @@
+import Startup from "@/components/Startup";
 import type { Metadata } from "next";
 import Registry from "@/components/Registry";
 import "./globals.scss";
@@ -10,7 +11,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <Registry>{children}</Registry>
+        <Registry><Startup>{children}</Startup></Registry>
       </body>
     </html>
   );

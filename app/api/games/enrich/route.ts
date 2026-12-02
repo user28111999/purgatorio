@@ -1,3 +1,4 @@
+import {cacheImage} from "@/lib/images";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { emptyTimes, fetchHltb, HltbProviderError } from "@/lib/hltb";
@@ -178,6 +179,9 @@ export async function POST(req: Request) {
         );
     }
     await hltb;
+    async function local(url:string){try{return await cacheImage(url)}catch{warnings.push("An artwork download failed.");return "";}}
+    for(const key of ["coverUrl","heroUrl","logoUrl"] as const)if(data[key])data[key]=await local(data[key]);
+    if(data.gallery)data.gallery=(await Promise.all(data.gallery.map(local))).filter(Boolean);
     return NextResponse.json({ data, sources, warnings });
   } catch (e) {
     return apiError(e);

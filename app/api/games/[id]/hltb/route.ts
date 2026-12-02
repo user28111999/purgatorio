@@ -23,7 +23,11 @@ export async function POST(
     const times = await fetchHltb(game.title, game.hltbId || undefined);
     const updated = await db.game.update({
       where: { id: game.id },
-      data: { ...(times || emptyTimes), hltbFetchedAt: new Date() },
+      data: { ...(times || emptyTimes),
+        hltbMainStoryHours:game.hltbMainStoryHours??times?.hltbMainStoryHours,
+        hltbMainExtraHours:game.hltbMainExtraHours??times?.hltbMainExtraHours,
+        hltbCompletionistHours:game.hltbCompletionistHours??times?.hltbCompletionistHours,
+        hltbFetchedAt: new Date() },
     });
     return NextResponse.json({ game: updated });
   } catch (error) {

@@ -1695,3 +1695,9 @@ input[readonly] {
     gap: 10px;
   }
 }
+.startup,.catalog-preview {max-width: 64rem;margin: 4rem auto;padding:2rem;color:#eee;background:#23252d;}
+.startup pre {white-space:pre-wrap;line-height:1.6;}
+.catalog-preview img {max-width:min(100%,36rem);display:block;margin:1rem 0;}
+.header-actions {position:relative;}
+.catalog-results {position:absolute;top:100%;right:0;z-index:20;background:#23252d;padding:1rem;display:grid;gap:.6rem;min-width:16rem;}
+.image-upload {display:grid;gap:.4rem;}

@@ -96,3 +96,11 @@ Provider access depends on your environment's network settings. The basic librar
 Native CLI workflows such as `npx prisma migrate dev` additionally require `binaries.prisma.sh`. The shipped development setup does not require that host.
 
 This is a single-user local application with no account/authentication layer. The cloud development server should remain within its private environment; add authentication before a public deployment.
+
+## Version 1.2
+
+After pulling `proto`, run `npm ci`, `npm run db:generate`, and `npm run db:push` before `npm run dev`. First launch seeds an empty database and prepares games three at a time. This can take a while for the bundled 750 entries. The progress log shows completed games. Successfully downloaded artwork and generated WebP thumbnails live in SQLite, so back up the database to keep uploaded files. Unavailable external images may require a retry or a local upload.
+
+Use the collection's Status selector to narrow the grid. In Edit Game, enter playtime as HH:MM:SS and expand Completion estimates & media to edit estimates or upload artwork. Use Upload screenshot in the game detail view, then drag screenshots into order. Search suggests IGDB games when Twitch credentials are configured. Open a suggestion to preview it and choose Add to collection.
+
+The frontend uses editable React markup in `components/Backlog.tsx`, `components/CollectionGrid.tsx`, and `components/Startup.tsx`. The IGDB preview lives in `app/game/[id]/page.tsx`. Shared styles are in `app/globals.scss`; the Backlog component also defines styled buttons.

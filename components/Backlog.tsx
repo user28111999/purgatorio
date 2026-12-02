@@ -30,6 +30,8 @@ import { youtubeEmbed } from "@/lib/media";
 import { splitPlatforms } from "@/lib/platforms";
 import { filterGames } from "@/lib/library-filter";
 import PlatformInput from "./PlatformInput";
+import ImageUpload from "./ImageUpload";
+import CatalogSearch from "./CatalogSearch";
 import CollectionGrid from "./CollectionGrid";
 const Button = styled.button<{ $primary?: boolean }>`
   display: inline-flex;
@@ -108,6 +110,7 @@ export function Header({ onAdd }: { onAdd: () => void }) {
         <span className="nav-caption">Your games. Your journey.</span>
       </nav>
       <div className="header-actions">
+        <CatalogSearch query={search} />
         <label className="search">
           <Search size={16} />
           <input
@@ -231,7 +234,15 @@ export function GameList({ games }: { games: Game[] }) {
           onClick={() => select(selected === g.id ? null : g.id)}
           aria-pressed={selected === g.id}
         >
-          <Art src={g.coverUrl} alt="" className="game-thumb" />
+          <Art
+            src={
+              g.coverUrl.startsWith("/api/images/")
+                ? g.coverUrl + "?thumb"
+                : g.coverUrl
+            }
+            alt=""
+            className="game-thumb"
+          />
           <span className="game-row-info">
             <strong>{g.title}</strong>
             <small>
@@ -566,45 +577,53 @@ export function GameDetail({
             </h3>
             <span>{g.gallery.length} SCREENSHOTS</span>
           </div>
-          {g.steamAppId && (
-            <div className="screenshot-actions">
-              <Button
-                disabled={screenshotsBusy}
-                onClick={async () => {
-                  setScreenshotsBusy(true);
-                  setScreenshotMessage("");
-                  try {
-                    const response = await fetch(
-                      `/api/games/${g.id}/screenshots`,
-                      { method: "POST" },
-                    );
-                    const result = await response.json();
-                    if (!response.ok) throw new Error(result.error);
-                    await refresh();
-                    setScreenshotMessage(
-                      result.message || `Added ${result.added} screenshots.`,
-                    );
-                  } catch (error) {
-                    setScreenshotMessage((error as Error).message);
-                  } finally {
-                    setScreenshotsBusy(false);
-                  }
-                }}
-              >
-                <ImageIcon />
-                {screenshotsBusy
-                  ? "Fetching screenshots…"
-                  : "Fetch Steam screenshots"}
-              </Button>
-              <a
-                href={`https://steamcommunity.com/id/windowpeeper/screenshots/?appid=${g.steamAppId}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                windowpeeper’s screenshots <ExternalLink size={12} />
-              </a>
-            </div>
-          )}
+          <div className="screenshot-actions">
+            <ImageUpload
+              label="Upload screenshot"
+              onUpload={async (url) => {
+                await save({ gallery: [...g.gallery, url] }, g.id);
+              }}
+            />
+            {g.steamAppId && (
+              <>
+                <Button
+                  disabled={screenshotsBusy}
+                  onClick={async () => {
+                    setScreenshotsBusy(true);
+                    setScreenshotMessage("");
+                    try {
+                      const response = await fetch(
+                        `/api/games/${g.id}/screenshots`,
+                        { method: "POST" },
+                      );
+                      const result = await response.json();
+                      if (!response.ok) throw new Error(result.error);
+                      await refresh();
+                      setScreenshotMessage(
+                        result.message || `Added ${result.added} screenshots.`,
+                      );
+                    } catch (error) {
+                      setScreenshotMessage((error as Error).message);
+                    } finally {
+                      setScreenshotsBusy(false);
+                    }
+                  }}
+                >
+                  <ImageIcon />
+                  {screenshotsBusy
+                    ? "Fetching screenshots…"
+                    : "Fetch Steam screenshots"}
+                </Button>
+                <a
+                  href={`https://steamcommunity.com/id/windowpeeper/screenshots/?appid=${g.steamAppId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  windowpeeper’s screenshots <ExternalLink size={12} />
+                </a>
+              </>
+            )}{" "}
+          </div>
           {screenshotMessage && (
             <p className="field-hint" role="status">
               {screenshotMessage}
@@ -633,10 +652,32 @@ export function GameDetail({
             {g.gallery.map((url, i) => (
               <button
                 key={url + i}
+                draggable
+                onDragStart={(e) =>
+                  e.dataTransfer.setData("text/gallery-index", String(i))
+                }
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  const raw = e.dataTransfer.getData("text/gallery-index");
+                  if (!/^\d+$/.test(raw)) return;
+                  const gallery = [...g.gallery];
+                  const from = Number(raw);
+                  if (from >= gallery.length) return;
+                  gallery.splice(i, 0, ...gallery.splice(from, 1));
+                  try {
+                    await save({ gallery }, g.id);
+                  } catch (err) {
+                    setScreenshotMessage((err as Error).message);
+                  }
+                }}
                 onClick={() => setLightbox(url)}
                 aria-label={`Open screenshot ${i + 1}`}
               >
-                <Art src={url} alt={`${g.title} screenshot ${i + 1}`} />
+                <Art
+                  src={url.startsWith("/api/images/") ? url + "?thumb" : url}
+                  alt={`${g.title} screenshot ${i + 1}`}
+                />
                 <span>View screenshot ↗</span>
               </button>
             ))}
@@ -763,6 +804,13 @@ export function EnrichmentModal({
         )
           return f;
         const patch = { ...result.data };
+        if (automatic)
+          for (const key of [
+            "hltbMainStoryHours",
+            "hltbMainExtraHours",
+            "hltbCompletionistHours",
+          ] as const)
+            if (f[key] != null) delete patch[key];
         delete patch.title;
         // Never replace existing artwork automatically or clear it after an upstream failure.
         if (automatic)
@@ -846,7 +894,7 @@ export function EnrichmentModal({
       <input
         type="number"
         min="0"
-        step="0.1"
+        step="any"
         readOnly={readOnly}
         value={form[key] == null ? "" : Number(form[key])}
         onChange={(e) =>
@@ -927,7 +975,33 @@ export function EnrichmentModal({
           />
           {textField("category", "Category", "Optional collection category")}
           {textField("releaseDate", "Release date", "", "date")}
-          {numberField("timePlayedHours", "Your playtime (hours)")}
+          <label>
+            Your playtime (HH:MM:SS)
+            <input
+              pattern="[0-9]+:[0-5][0-9]:[0-5][0-9]"
+              placeholder="00:00:00"
+              defaultValue={
+                form.timePlayedHours == null
+                  ? ""
+                  : [
+                      Math.floor(
+                        Math.round(form.timePlayedHours * 3600) / 3600,
+                      ),
+                      Math.floor(Math.round(form.timePlayedHours * 3600) / 60) %
+                        60,
+                      Math.round(form.timePlayedHours * 3600) % 60,
+                    ]
+                      .map((n) => String(n).padStart(2, "0"))
+                      .join(":")
+              }
+              onChange={(e) => {
+                const [h, m, s] = e.target.value.split(":").map(Number);
+                if (!e.target.value) set("timePlayedHours", null);
+                else if (e.target.validity.valid)
+                  set("timePlayedHours", h + m / 60 + s / 3600);
+              }}
+            />
+          </label>
           <label>
             Rating
             <select
@@ -996,16 +1070,24 @@ export function EnrichmentModal({
             Completion estimates & media <ChevronDown size={16} />
           </summary>
           <div className="form-grid">
-            {numberField("hltbMainStoryHours", "Main story (hours)", true)}
-            {numberField("hltbMainExtraHours", "Main + extras (hours)", true)}
-            {numberField(
-              "hltbCompletionistHours",
-              "Completionist (hours)",
-              true,
-            )}
-            {textField("coverUrl", "Cover URL", "", "url")}
-            {textField("heroUrl", "Hero URL", "", "url")}
-            {textField("logoUrl", "Logo URL", "", "url")}
+            {numberField("hltbMainStoryHours", "Main story (hours)")}
+            {numberField("hltbMainExtraHours", "Main + extras (hours)")}
+            {numberField("hltbCompletionistHours", "Completionist (hours)")}
+            {textField("coverUrl", "Cover URL")}
+            <ImageUpload
+              label="Upload cover"
+              onUpload={(url) => set("coverUrl", url)}
+            />
+            {textField("heroUrl", "Hero URL")}
+            <ImageUpload
+              label="Upload hero"
+              onUpload={(url) => set("heroUrl", url)}
+            />
+            {textField("logoUrl", "Logo URL")}
+            <ImageUpload
+              label="Upload logo"
+              onUpload={(url) => set("logoUrl", url)}
+            />
             {textField(
               "trailerUrl",
               "Trailer URL (video or YouTube)",

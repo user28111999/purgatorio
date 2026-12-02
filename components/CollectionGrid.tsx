@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLibrary } from "./LibraryContext";
 import { filterGames } from "@/lib/library-filter";
-import { statusLabel } from "@/lib/game";
+import { statuses, statusLabel } from "@/lib/game";
 
 export default function CollectionGrid() {
   const library = useLibrary();
@@ -56,6 +56,20 @@ export default function CollectionGrid() {
         <div>
           <span className="eyebrow">YOUR PERSONAL PURGATORIO</span>
           <h1>Your collection</h1>
+          <label>
+            Status{" "}
+            <select
+              value={library.status}
+              onChange={(e) => library.setStatus(e.target.value)}
+            >
+              <option value="ALL">All statuses</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel[s]}
+                </option>
+              ))}
+            </select>
+          </label>
           <p>
             {games.length} {games.length === 1 ? "game" : "games"}
             {games.length !== library.games.length
@@ -76,7 +90,11 @@ export default function CollectionGrid() {
             >
               {game.coverUrl && (
                 <img
-                  src={game.coverUrl}
+                  src={
+                    game.coverUrl.startsWith("/api/images/")
+                      ? game.coverUrl + "?thumb"
+                      : game.coverUrl
+                  }
                   alt=""
                   loading="lazy"
                   onError={(e) => {
