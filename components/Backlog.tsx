@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import styled from "styled-components";
 import {
+  Download,
   Gamepad2,
   Search,
   Plus,
@@ -29,6 +30,7 @@ import { Game, GameInput, statuses, statusLabel } from "@/lib/game";
 import { youtubeEmbed } from "@/lib/media";
 import { splitPlatforms } from "@/lib/platforms";
 import { filterGames } from "@/lib/library-filter";
+import { downloadLibrary } from "@/lib/library-csv";
 import PlatformInput from "./PlatformInput";
 import ImageUpload from "./ImageUpload";
 import CatalogSearch from "./CatalogSearch";
@@ -88,7 +90,7 @@ function Art({
   );
 }
 export function Header({ onAdd }: { onAdd: () => void }) {
-  const { search, setSearch, select } = useLibrary();
+  const { search, setSearch, select, games, loading } = useLibrary();
   return (
     <header className="header">
       <a
@@ -121,6 +123,15 @@ export function Header({ onAdd }: { onAdd: () => void }) {
           />
           <kbd>⌕</kbd>
         </label>
+        <Button
+          type="button"
+          title="Export entire library as CSV"
+          disabled={loading || !games.length}
+          onClick={() => downloadLibrary(games)}
+        >
+          <Download />
+          Export CSV
+        </Button>
         <Button $primary onClick={onAdd}>
           <Plus />
           Add Game
